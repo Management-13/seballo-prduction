@@ -11,11 +11,17 @@ dotenv.config();
 
 const PORT = Number(process.env.PORT) || 3000;
 const ROOT_DIR = process.cwd();
-const DATA_DIR = path.resolve(ROOT_DIR, 'data');
+const IS_SERVERLESS = Boolean(
+  process.env.VERCEL || process.env.NETLIFY || process.env.AWS_LAMBDA_FUNCTION_NAME
+);
+const STORAGE_ROOT = IS_SERVERLESS ? '/tmp/seballo-portal' : ROOT_DIR;
+const DATA_DIR = path.resolve(STORAGE_ROOT, 'data');
 const SITE_DATA_FILE = path.join(DATA_DIR, 'site-content.json');
 const COMMENTS_FILE = path.join(DATA_DIR, 'comments.json');
 const INQUIRIES_FILE = path.join(DATA_DIR, 'inquiries.json');
-const UPLOADS_DIR = path.resolve(ROOT_DIR, 'public', 'uploads');
+const UPLOADS_DIR = IS_SERVERLESS
+  ? path.resolve(STORAGE_ROOT, 'uploads')
+  : path.resolve(ROOT_DIR, 'public', 'uploads');
 
 // Server-side scrypt credentials (verified with timingSafeEqual)
 const FALLBACK_SALT = 'a6a5cd07ae95baddbe4b31d7bc089bf7';
@@ -224,7 +230,7 @@ function detectImageExtension(buffer: Buffer): string | null {
   return null;
 }
 
-async function startServer(): Promise<void> {
+export async function createApiApp(): Promise<express.Express> {
   await ensureStorage();
 
   const app = express();
@@ -506,6 +512,12 @@ async function startServer(): Promise<void> {
     res.json(updated);
   });
 
+  return app;
+}
+
+async function startServer(): Promise<void> {
+  const app = await createApiApp();
+
   // Vite or Static Frontend
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
@@ -527,7 +539,9 @@ async function startServer(): Promise<void> {
   });
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start server:', err);
-  process.exit(1);
-});
+if (!IS_SERVERLESS) {
+  startServer().catch((err) => {
+    console.error('Failed to start server:', err);
+    process.exit(1);
+  });
+}
