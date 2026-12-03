@@ -1,0 +1,6 @@
+{
+  "name": "Seballo Productions & Portal Multimedios",
+  "description": "Plataforma integral 4D y ecosistema multimedios de Seballo Productions (809 497 2320) y G&S Radio TV. Emisora 24/7 en vivo, noticias, carrusel 8K Ultra HD, directorio de artistas, Google Earth 3D y eventos. Desarrollador & Management Tech Geo: 849 390 6535.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
